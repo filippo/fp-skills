@@ -1,5 +1,6 @@
 ---
 date: "YYYY-MM-DD"
+updated: "YYYY-MM-DD"
 status: "#active"
 tags:
   - idd
@@ -20,21 +21,27 @@ of relitigating a settled question.
 ## How to use this document
 
 - Adding a question is cheap — if it feels important enough to list, list it. No gatekeeping.
-- Copy the entry template at the bottom, give it the next number, leave it `⬜` until decided.
-- Decide live (call or in person), with all stakeholders present. Text loses too much.
+- Copy the entry template at the bottom, give it the next number, leave it `[ ]` until decided.
+- Status markers in the title: `[ ]` open, `[X]` decided, `[-]` superseded.
+- An entry is closed only when everyone who must buy in has explicitly confirmed the outcome.
+  Prefer deciding live (call or in person): text loses too much.
 - Once decided: **bold** the chosen option, move it to the top, and ~~strike out~~ the rest.
 - Never delete a rejected option. The record is what makes people feel heard, and rejected
   options do sometimes get revisited.
 - If the outcome doesn't match any listed option, add it as a new option rather than bending an old one.
 - Under each option, add sub-bullets with clarifying examples and edge cases — this is where
   "we thought we agreed" failures get caught.
-- Rewrite the entry title as a **declarative statement of the decision** and switch `⬜` to `☑`.
+- Rewrite the entry title as a **declarative statement of the decision** and switch `[ ]` to `[X]`.
+- To reverse a decision, open a new entry (`Supersedes #M.` in its Notes). Once it is decided,
+  switch the old entry to `[-]` and add `> Superseded by #N (YYYY-MM-DD).` under its heading.
+  Change nothing else in the old entry.
 - For decisions needing deep analysis, link out to a separate doc but still summarise the options here.
+- Update `updated` in the frontmatter whenever an entry is closed or superseded.
 - Delete this section once the format is familiar.
 
 ## Decisions
 
-### 1. ☑ Session state lives in Postgres, not Redis
+### 1. [X] Session state lives in Postgres, not Redis
 
 **Question**
 Where do we keep user session state? We need it to survive a deploy and be readable by both
@@ -59,7 +66,7 @@ operate. Signed cookies were rejected outright because revocation is a requireme
 **Notes**
 Revisit if session writes become a measurable share of primary load — see [[Some Analysis Doc]].
 
-### 2. ⬜ How do we handle schema migrations in production?
+### 2. [ ] How do we handle schema migrations in production?
 
 **Question**
 Set the stage: what has to be decided, and what makes it non-obvious.
@@ -80,7 +87,7 @@ Anything else worth recording.
 
 ## Entry template — copy for new decisions
 
-### N. ⬜ Title (becomes a declarative statement of the decision once decided)
+### N. [ ] Title (becomes a declarative statement of the decision once decided)
 
 **Question**
 What has to be decided, and the context needed to understand it.
@@ -95,8 +102,4 @@ What has to be decided, and the context needed to understand it.
 Why *this* option — and address each rejected option individually, saying why not.
 
 **Notes**
-Additional context, links to deeper analysis.
-
----
-
-_Last Updated: YYYY-MM-DD_
+Additional context, links to deeper analysis. `Supersedes #M.` if this entry reverses an earlier one.
