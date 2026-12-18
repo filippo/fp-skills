@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "fp-skills",
+  "displayName": "fp-skills",
+  "version": "0.0.1",
+  "description": "Personal AI skills: decision records (fp-idd), structured explanations (fp-explain-this) and delegation to Mistral Vibe (fp-delegate-vibe).",
+  "author": { "name": "Filippo Pacini", "email": "fp@fpacini.me", "url": "https://github.com/filippo" },
+  "homepage": "https://github.com/filippo/fp-skills",
+  "repository": "https://github.com/filippo/fp-skills",
+  "license": "Apache-2.0",
+  "icon": "./.claude-plugin/icon.png",
+  "keywords": ["skills", "decisions", "learning", "mistral-vibe"],
+  "skills": "."
+}

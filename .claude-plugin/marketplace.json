@@ -1,0 +1,12 @@
+{
+  "name": "fp-skills",
+  "description": "Filippo Pacini's personal AI skills",
+  "owner": { "name": "Filippo Pacini", "email": "fp@fpacini.me", "url": "https://github.com/filippo" },
+  "plugins": [
+    {
+      "name": "fp-skills",
+      "source": "./",
+      "description": "Decision records, structured explanations and delegation to Mistral Vibe."
+    }
+  ]
+}

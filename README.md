@@ -86,22 +86,56 @@ Requires: the `vibe` CLI installed and authenticated (`VIBE_BIN` and
 
 ## Installation
 
-Skills are plain folders. Clone the repo and link the ones you want into your
-agent's skills directory:
+Pick **one** of the methods below. If the same skill is installed twice (for
+example as a plugin and as a linked folder), Claude Code keeps only one of the two.
+
+### Any agent: `skills` CLI
+
+The [`skills` CLI](https://github.com/vercel-labs/skills) installs skills from
+this repo into Claude Code, Codex, Cursor and many other agents (requires
+Node.js 22.20+):
+
+```bash
+npx skills add filippo/fp-skills --list            # show the skills, install nothing
+npx skills add filippo/fp-skills -g                # install globally, choose skills and agents interactively
+npx skills add filippo/fp-skills -g -s fp-idd -a claude-code   # one skill, one agent
+```
+
+It keeps one copy in `~/.agents/skills/` (or `.agents/skills/` without `-g`)
+and links each agent to it. Update later with `npx skills update`.
+
+### Claude Code: plugin
+
+This repo is also a Claude Code plugin marketplace. Inside Claude Code:
+
+```
+/plugin marketplace add filippo/fp-skills
+/plugin install fp-skills@fp-skills
+```
+
+The skills are then available as `/fp-skills:fp-idd`, `/fp-skills:fp-explain-this`
+and `/fp-skills:fp-delegate-vibe`. A new release is published by bumping
+`version` in `.claude-plugin/plugin.json`; to get it, use `/plugin` →
+**Update now**, or `claude plugin update fp-skills@fp-skills`.
+
+### Manual: symlinks
+
+Skills are plain folders, so you can also clone the repo and link them. Edits
+in the clone take effect immediately, which is the most convenient method if
+you change the skills yourself:
 
 ```bash
 git clone git@github.com:filippo/fp-skills.git
 cd fp-skills
 
-# Claude Code (user-level skills)
-ln -s "$PWD/fp-idd" ~/.claude/skills/fp-idd
-ln -s "$PWD/fp-explain-this" ~/.claude/skills/fp-explain-this
-ln -s "$PWD/fp-delegate-vibe" ~/.claude/skills/fp-delegate-vibe
+for s in fp-idd fp-explain-this fp-delegate-vibe; do
+  ln -s "$PWD/$s" ~/.agents/skills/$s          # agents that read ~/.agents/skills (e.g. Vibe)
+  ln -s "$PWD/$s" ~/.claude/skills/$s          # Claude Code
+done
 ```
 
-For a single project, link them into `.claude/skills/` in that project
-instead. Other agents that read Agent Skills (Vibe, for example) look in
-`~/.agents/skills/` or `.agents/skills/`.
+For a single project, link them into `.agents/skills/` or `.claude/skills/` in
+that project instead.
 
 ## Credits
 
