@@ -47,14 +47,14 @@ each suited to a different goal:
 4. **Active Recall Tutor**: a five-question oral exam, one question at a time, graded strictly
 5. **Mental Model Builder**: how practitioners think, with beginner and expert contrasted
 6. **Analogy Bridge**: maps the new field onto one you already know, including where each analogy fails
-7. **Retention Planner**: 10 flashcards and a spaced-repetition schedule
+7. **Retention Planner**: 10 flashcards, a spaced-repetition schedule, and an optional Anki import file
 
 Name the method in the request (`/fp-explain-this feynman <topic>`, "quiz me
 on X", "use 80/20 on Y"), or let the agent suggest the three that fit
 best. Works on topic names, pasted text, files and URLs, and answers in the
 user's language.
 
-Files: `SKILL.md`.
+Files: `SKILL.md` (phases, method choice, shared rules) and `references/` (one spec per method, loaded only when that method is chosen).
 
 ### fp-delegate-vibe — delegate implementation to Mistral Vibe
 
