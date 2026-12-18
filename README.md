@@ -114,3 +114,7 @@ attribution.
 `fp-delegate-vibe` builds on, and is meant to be used alongside,
 [Superpowers](https://github.com/obra/superpowers) and
 [Matt Pocock's skills](https://github.com/mattpocock/skills).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
