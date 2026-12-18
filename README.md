@@ -1,2 +1,116 @@
 # fp-skills
-A small collection of reusable AI skills and tools
+
+A personal collection of AI agent skills I use day to day, mostly with
+[Claude Code](https://claude.com/claude-code). Each skill is a self-contained
+folder with a `SKILL.md` (YAML frontmatter + instructions) and any supporting
+files it needs. They follow the open Agent Skills format, so they should also work with other
+agents that read it.
+
+## Skills
+
+| Skill | What it does |
+|---|---|
+| [`fp-idd`](fp-idd/) | Records project decisions in a living *Important Decisions Document* |
+| [`fp-explain-this`](fp-explain-this/) | Explains a topic, text or URL with one of 7 structured learning methods |
+| [`fp-delegate-vibe`](fp-delegate-vibe/) | Hands well-specified coding tasks to Mistral Vibe, then reviews the result in Claude Code |
+
+### fp-idd — Important Decisions Document
+
+Keeps one living document per project with numbered decision entries. Each
+entry records the question, **every** option considered, which one won, and
+why each of the others lost. Rejected options are struck through, never
+deleted, so the next person doesn't propose them again.
+
+The skill covers two operations:
+
+- **Opening an entry**: it makes you list at least three options (one is
+  always "do nothing"), argue each one at its strongest, and answer concrete
+  edge cases for each before anything is decided.
+- **Closing an entry**: it bolds the chosen option, strikes the rest, rewrites
+  the title as a statement of the decision, and writes a rationale that
+  explains why each rejected option lost.
+
+Files: `SKILL.md`, `IDD-TEMPLATE.md` (Obsidian-friendly template with a worked example).
+
+Triggers: choosing between technologies, settling a recurring argument,
+pinning down a term, assigning responsibilities, or closing a decision that
+was left open.
+
+### fp-explain-this — structured explanations
+
+Replaces the generic "explain X" answer with one of seven learning methods,
+each suited to a different goal:
+
+1. **Feynman Breakdown**: explains it as if to a 12-year-old, then at expert level, then corrects the most likely misconception
+2. **Prerequisite Map**: an ordered curriculum with a "good enough" benchmark for each step
+3. **80/20 Extractor**: the core 20% plus a practice plan that fits your stated time budget
+4. **Active Recall Tutor**: a five-question oral exam, one question at a time, graded strictly
+5. **Mental Model Builder**: how practitioners think, with beginner and expert contrasted
+6. **Analogy Bridge**: maps the new field onto one you already know, including where each analogy fails
+7. **Retention Planner**: 10 flashcards and a spaced-repetition schedule
+
+Name the method in the request (`/fp-explain-this feynman <topic>`, "quiz me
+on X", "usa l'80/20 su questo"), or let the agent suggest the three that fit
+best. Works on topic names, pasted text, files and URLs, and answers in the
+user's language.
+
+Files: `SKILL.md`.
+
+### fp-delegate-vibe — delegate implementation to Mistral Vibe
+
+Claude designs and reviews; [Mistral Vibe](https://mistral.ai/) writes the
+code. Meant for tasks that already have a clear spec, such as one task from a
+Superpowers plan or one GitHub issue.
+
+Workflow:
+
+1. Claude writes a concrete brief (goal, scope, acceptance criteria, test command).
+2. A cheap relay subagent (Haiku) runs `vibe` headless on the brief with a turn and cost budget, runs the tests, checks the changes stayed in scope, and retries at most once.
+3. Claude reads the full diff, runs the tests itself, then accepts, patches or discards the result.
+
+Safeguards: the script refuses to run on `main`/`master`, the run has a
+budget (default 40 turns / $1.00), nothing is pushed automatically, the skill
+stops after two failed delegations, and run logs go to `.vibe-runs/`, which is
+excluded from git.
+
+Files:
+
+- `SKILL.md`: when to use it and the workflow
+- `references/brief-template.md`: the task brief given to Vibe
+- `references/implementer-prompt.md`: the prompt for the relay subagent
+- `references/integration.md`: how to wire it into Superpowers, Matt Pocock's skills, and Zed
+- `scripts/run-vibe.sh`: headless Vibe wrapper
+
+Requires: the `vibe` CLI installed and authenticated (`VIBE_BIN` and
+`MISTRAL_API_KEY` can be set in the environment), and a git repository.
+
+## Installation
+
+Skills are plain folders. Clone the repo and link the ones you want into your
+agent's skills directory:
+
+```bash
+git clone git@github.com:filippo/fp-skills.git
+cd fp-skills
+
+# Claude Code (user-level skills)
+ln -s "$PWD/fp-idd" ~/.claude/skills/fp-idd
+ln -s "$PWD/fp-explain-this" ~/.claude/skills/fp-explain-this
+ln -s "$PWD/fp-delegate-vibe" ~/.claude/skills/fp-delegate-vibe
+```
+
+For a single project, link them into `.claude/skills/` in that project
+instead. Other agents that read Agent Skills (Vibe, for example) look in
+`~/.agents/skills/` or `.agents/skills/`.
+
+## Credits
+
+`fp-idd` and `fp-explain-this` started from prompts I found in community posts
+on Reddit and in blog articles, then rewrote and extended into skills. I didn't
+keep the original links, so I can't credit the authors by name. If you
+recognise your work here, please open an issue and I'll gladly add proper
+attribution.
+
+`fp-delegate-vibe` builds on, and is meant to be used alongside,
+[Superpowers](https://github.com/obra/superpowers) and
+[Matt Pocock's skills](https://github.com/mattpocock/skills).
