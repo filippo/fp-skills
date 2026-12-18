@@ -1,6 +1,6 @@
 # Task: <short title>
 
-Source: <plan file + task number | GitHub issue #N>
+Source: <plan file + task number | ticket: GitHub issue #N or local ticket file>
 
 ## Goal
 <One or two sentences: what must be true when this is done.>
@@ -8,7 +8,7 @@ Source: <plan file + task number | GitHub issue #N>
 ## Context
 - Relevant files: <paths>
 - Key types/functions: <names>
-- Domain terms / decisions to respect: <from CONTEXT.md, docs/adr/, PRD>
+- Domain terms / decisions to respect: <from GLOSSARY.md, docs/adr/, docs/IDD.md, the spec>
 
 ## Scope
 - MAY modify/create: <paths or globs>
@@ -22,6 +22,6 @@ Source: <plan file + task number | GitHub issue #N>
 ## Rules
 - Work test-first: write a failing test, make it pass, refactor. Use the `tdd` skill if available.
 - Stay strictly inside the scope above. Do not add dependencies.
-- If the spec is ambiguous, do NOT guess: write your questions to `.vibe-runs/questions.md` and stop.
+- If the spec is ambiguous, do NOT guess: write your questions to the questions file named at the end of this brief, and stop.
 - Do not commit, push, or change git config.
-- When finished, write a 5-line summary to `.vibe-runs/report.md`: what you changed, the tests added, and anything left undone.
+- When finished, write a 5-line summary to the report file named at the end of this brief: what you changed, the tests added, and anything left undone.

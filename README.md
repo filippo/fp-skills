@@ -47,14 +47,14 @@ each suited to a different goal:
 4. **Active Recall Tutor**: a five-question oral exam, one question at a time, graded strictly
 5. **Mental Model Builder**: how practitioners think, with beginner and expert contrasted
 6. **Analogy Bridge**: maps the new field onto one you already know, including where each analogy fails
-7. **Retention Planner**: 10 flashcards and a spaced-repetition schedule
+7. **Retention Planner**: 10 flashcards, a spaced-repetition schedule, and an optional Anki import file
 
 Name the method in the request (`/fp-explain-this feynman <topic>`, "quiz me
 on X", "use 80/20 on Y"), or let the agent suggest the three that fit
 best. Works on topic names, pasted text, files and URLs, and answers in the
 user's language.
 
-Files: `SKILL.md`.
+Files: `SKILL.md` (phases, method choice, shared rules) and `references/` (one spec per method, loaded only when that method is chosen).
 
 ### fp-delegate-vibe — delegate implementation to Mistral Vibe
 
@@ -65,13 +65,15 @@ Superpowers plan or one GitHub issue.
 Workflow:
 
 1. Claude writes a concrete brief (goal, scope, acceptance criteria, test command).
-2. A cheap relay subagent (Haiku) runs `vibe` headless on the brief with a turn and cost budget, runs the tests, checks the changes stayed in scope, and retries at most once.
+2. A cheap relay subagent (Haiku) runs `vibe` headless on the brief with a turn, cost and time budget, runs the tests, checks the changes stayed in scope, and retries at most once.
 3. Claude reads the full diff, runs the tests itself, then accepts, patches or discards the result.
 
 Safeguards: the script refuses to run on `main`/`master`, the run has a
-budget (default 40 turns / $1.00), nothing is pushed automatically, the skill
-stops after two failed delegations, and run logs go to `.vibe-runs/`, which is
-excluded from git.
+budget (default 40 turns / $1.00 / 30 minutes), nothing is pushed
+automatically, and the skill stops after two failed delegations. Each run gets
+its own directory, `.vibe-runs/<slug>/<timestamp>/` (prompt, Vibe's questions
+and report, output, and outcome and cost), so earlier runs stay as history and
+tasks never share files. `.vibe-runs/` is excluded from git.
 
 Files:
 
@@ -86,22 +88,56 @@ Requires: the `vibe` CLI installed and authenticated (`VIBE_BIN` and
 
 ## Installation
 
-Skills are plain folders. Clone the repo and link the ones you want into your
-agent's skills directory:
+Pick **one** of the methods below. If the same skill is installed twice (for
+example as a plugin and as a linked folder), Claude Code keeps only one of the two.
+
+### Any agent: `skills` CLI
+
+The [`skills` CLI](https://github.com/vercel-labs/skills) installs skills from
+this repo into Claude Code, Codex, Cursor and many other agents (requires
+Node.js 22.20+):
+
+```bash
+npx skills add filippo/fp-skills --list            # show the skills, install nothing
+npx skills add filippo/fp-skills -g                # install globally, choose skills and agents interactively
+npx skills add filippo/fp-skills -g -s fp-idd -a claude-code   # one skill, one agent
+```
+
+It keeps one copy in `~/.agents/skills/` (or `.agents/skills/` without `-g`)
+and links each agent to it. Update later with `npx skills update`.
+
+### Claude Code: plugin
+
+This repo is also a Claude Code plugin marketplace. Inside Claude Code:
+
+```
+/plugin marketplace add filippo/fp-skills
+/plugin install fp-skills@fp-skills
+```
+
+The skills are then available as `/fp-skills:fp-idd`, `/fp-skills:fp-explain-this`
+and `/fp-skills:fp-delegate-vibe`. A new release is published by bumping
+`version` in `.claude-plugin/plugin.json`; to get it, use `/plugin` →
+**Update now**, or `claude plugin update fp-skills@fp-skills`.
+
+### Manual: symlinks
+
+Skills are plain folders, so you can also clone the repo and link them. Edits
+in the clone take effect immediately, which is the most convenient method if
+you change the skills yourself:
 
 ```bash
 git clone git@github.com:filippo/fp-skills.git
 cd fp-skills
 
-# Claude Code (user-level skills)
-ln -s "$PWD/fp-idd" ~/.claude/skills/fp-idd
-ln -s "$PWD/fp-explain-this" ~/.claude/skills/fp-explain-this
-ln -s "$PWD/fp-delegate-vibe" ~/.claude/skills/fp-delegate-vibe
+for s in fp-idd fp-explain-this fp-delegate-vibe; do
+  ln -s "$PWD/$s" ~/.agents/skills/$s          # agents that read ~/.agents/skills (e.g. Vibe)
+  ln -s "$PWD/$s" ~/.claude/skills/$s          # Claude Code
+done
 ```
 
-For a single project, link them into `.claude/skills/` in that project
-instead. Other agents that read Agent Skills (Vibe, for example) look in
-`~/.agents/skills/` or `.agents/skills/`.
+For a single project, link them into `.agents/skills/` or `.claude/skills/` in
+that project instead.
 
 ## Credits
 
@@ -114,3 +150,7 @@ attribution.
 `fp-delegate-vibe` builds on, and is meant to be used alongside,
 [Superpowers](https://github.com/obra/superpowers) and
 [Matt Pocock's skills](https://github.com/mattpocock/skills).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
