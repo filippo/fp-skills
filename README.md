@@ -1,7 +1,7 @@
 # fp-skills
 
-A personal collection of AI agent skills I use day to day, mostly with
-[Claude Code](https://claude.com/claude-code). Each skill is a self-contained
+A personal collection of AI agent skills I use day to day, with
+[Claude Code](https://claude.com/claude-code) and [Mistral Vibe](https://mistral.ai/products/vibe/). Each skill is a self-contained
 folder with a `SKILL.md` (YAML frontmatter + instructions) and any supporting
 files it needs. They follow the open Agent Skills format, so they should also work with other
 agents that read it.
@@ -50,7 +50,7 @@ each suited to a different goal:
 7. **Retention Planner**: 10 flashcards and a spaced-repetition schedule
 
 Name the method in the request (`/fp-explain-this feynman <topic>`, "quiz me
-on X", "usa l'80/20 su questo"), or let the agent suggest the three that fit
+on X", "use 80/20 on Y"), or let the agent suggest the three that fit
 best. Works on topic names, pasted text, files and URLs, and answers in the
 user's language.
 
