@@ -18,10 +18,10 @@ This is an instruction-level override, not a native hook. If Claude keeps ignori
 
 ## Matt Pocock skills
 
-Flow: `/grill-me` (or `grill-with-docs`) → `/to-prd` → `/to-issues` → for each issue, `/fp-delegate-vibe`.
+Flow: `/grill-with-docs` → `/to-spec` → `/to-tickets` → for each ticket, `/fp-delegate-vibe`.
 
-- Build the brief from the issue: `gh issue view <N> --json title,body,labels`.
-- Pull domain terms from `CONTEXT.md` and the decisions from `docs/adr/` into the brief's Context section.
+- Build the brief from the ticket: `gh issue view <N> --json title,body,labels` for a GitHub issue, or read the local ticket file. Use the ticket's blocking edges to pick the order: delegate a ticket only when its blockers are done.
+- Pull domain terms from `GLOSSARY.md`, and decisions from `docs/adr/` and `docs/IDD.md`, into the brief's Context section.
 - `git-guardrails-claude-code` complements this skill: it blocks dangerous git commands on the Claude side.
 
 ## Vibe side (one-time setup)

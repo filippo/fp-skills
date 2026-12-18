@@ -65,13 +65,15 @@ Superpowers plan or one GitHub issue.
 Workflow:
 
 1. Claude writes a concrete brief (goal, scope, acceptance criteria, test command).
-2. A cheap relay subagent (Haiku) runs `vibe` headless on the brief with a turn and cost budget, runs the tests, checks the changes stayed in scope, and retries at most once.
+2. A cheap relay subagent (Haiku) runs `vibe` headless on the brief with a turn, cost and time budget, runs the tests, checks the changes stayed in scope, and retries at most once.
 3. Claude reads the full diff, runs the tests itself, then accepts, patches or discards the result.
 
 Safeguards: the script refuses to run on `main`/`master`, the run has a
-budget (default 40 turns / $1.00), nothing is pushed automatically, the skill
-stops after two failed delegations, and run logs go to `.vibe-runs/`, which is
-excluded from git.
+budget (default 40 turns / $1.00 / 30 minutes), nothing is pushed
+automatically, and the skill stops after two failed delegations. Each run gets
+its own directory, `.vibe-runs/<slug>/<timestamp>/` (prompt, Vibe's questions
+and report, output, and outcome and cost), so earlier runs stay as history and
+tasks never share files. `.vibe-runs/` is excluded from git.
 
 Files:
 
