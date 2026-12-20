@@ -405,6 +405,12 @@ runtime risks (read-only SQL, PII).
 - Yes, but narrow: only the scanners + LLM triage part (working name fp-security-scan), without threat model or ASVS.
     - Fast, repeatable, close to a CI step; the triage part is the genuinely useful bit that `/security-review` lacks.
     - What does it miss? Logic flaws scanners can't see — missing authorization checks, IDOR on client-supplied IDs, business-logic abuse — which are among the most common real vulnerabilities.
+- Yes, but as a thin orchestrator around `security-auditor` (working name fp-security-audit): the skill does not audit by itself; it runs the auditor, then writes the report to `docs/security-audit/`, compares it with earlier scans and proposes tickets.
+    - Reuses an auditor that already works on real code (see Notes) instead of rewriting one; the skill owns only what is missing: persistence, scan-to-scan comparison, tickets.
+    - How is a finding recognised across scans when lines move? It needs a stable key (e.g. CWE + file + enclosing function or normalised snippet), so each finding can be marked new, still open, fixed or regressed. If the key is badly chosen, every scan looks like all-new findings and the comparison is noise.
+    - Where does the auditor come from? Either the skill dispatches `code-modernization:security-auditor` when that plugin is installed (nothing redistributed, but Claude Code only), or it carries an adapted copy of the prompt in `references/` (allowed by Apache-2.0 with an attribution and "modified" notice; works on any agent: run as a read-only subagent where possible, inline otherwise). The copy no longer improves when Anthropic updates the plugin.
+    - What happens with tickets when Matt Pocock's `to-tickets` or `gh` is not available? Proposals stay in the report in a neutral format; nothing is created without approval.
+    - Inherits the auditor's limits: LLM-only, no threat model, no ASVS, no LLM Top 10. Could be added later on top of this one without changing the persistence and comparison parts.
 
 **Rationale**
 _To be filled in when the decision is made._
@@ -421,6 +427,19 @@ skill; if the output is good enough, that supports the status quo.
 If it enters, record the boundaries: #4 reviews one PR, this audits the whole
 project at given moments; #9 designs and tests one LLM feature, this checks the
 LLM Top 10 across the project.
+
+Evidence collected on 2026-12-20: `/security-review` was ruled out for this
+purpose because it only covers uncommitted/pending changes, not the whole code.
+The full `code-modernization` workflow (`modernize-review` and the commands it
+depends on) proved aimed at refactoring an entire system, not at a quick
+vulnerability scan. Filippo then ran the `security-auditor` agent on its own on
+a real repo: the audit itself worked well. What was missing was everything after
+it, done by hand in that test: writing the report to `docs/security-audit/` for
+later reference, creating tickets, and keeping it for comparison with future
+scans. This supports a skill, and added the orchestrator option above. Still
+open: (a) when Filippo would run it, (b) and (c) the boundaries with #4 and #9,
+and, if the orchestrator wins, whether to dispatch the plugin's agent or carry an
+adapted copy.
 
 ---
 
