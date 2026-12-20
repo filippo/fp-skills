@@ -13,6 +13,7 @@ agents that read it.
 | [`fp-idd`](fp-idd/) | Records project decisions in a living *Important Decisions Document* |
 | [`fp-explain-this`](fp-explain-this/) | Explains a topic, text or URL with one of 7 structured learning methods |
 | [`fp-delegate-vibe`](fp-delegate-vibe/) | Hands well-specified coding tasks to Mistral Vibe, then reviews the result in Claude Code |
+| [`fp-api-contract`](fp-api-contract/) | Keeps an OpenAPI spec, the server and its clients from drifting apart |
 
 ### fp-idd — Important Decisions Document
 
@@ -86,6 +87,42 @@ Files:
 Requires: the `vibe` CLI installed and authenticated (`VIBE_BIN` and
 `MISTRAL_API_KEY` can be set in the environment), and a git repository.
 
+### fp-api-contract — keep the API contract in sync
+
+For APIs described by an OpenAPI spec whose clients are generated from it or
+written by hand, often in other repositories. When the server drifts from the
+spec, the bug shows up late, in a client. The skill catches the drift first.
+The spec can be hand-written files or a URL served by the server.
+
+Three modes:
+
+- **Change mode** (whenever an endpoint is added or changed): spec first,
+  classify the change as compatible or breaking (breaking changes go through
+  the project's versioning scheme), regenerate, cross-read the touched
+  operations against the code, write httpyac tests derived from the schemas,
+  and list the clients to update with the commands to do it.
+- **Server audit**: every operation in the spec against every route in the
+  server, findings grouped by severity, each with a proposed fix side (spec or
+  code) for you to decide.
+- **Client audit**: run in a client repo with a spec path or URL; checks
+  hand-written client code against the spec, or whether a generated client
+  is stale.
+
+Conventions (versioning, error schema, success responses, auth, URLs,
+pagination…) are settled once per project; for new specs the skill proposes
+RFC 9457 Problem Details for errors. It writes everything to
+`docs/fp-api-contract/` in the checked repo: `api-conventions.md` and dated
+`api-contract-audit-*.md` / `api-contract-client-audit-*.md` reports. It never
+runs copy, publish or deploy commands itself. httpyac is optional; without it
+the check is cross-reading only.
+
+Files:
+
+- `SKILL.md`: discovery, the three modes, compatibility rules
+- `references/conventions.md`: the conventions to settle and the `api-conventions.md` template
+- `references/drift-checklist.md`: what to compare on the server and client side, with stack hints
+- `references/httpyac-assertions.md`: turning response schemas into httpyac assertions
+
 ## Installation
 
 Pick **one** of the methods below. If the same skill is installed twice (for
@@ -115,9 +152,9 @@ This repo is also a Claude Code plugin marketplace. Inside Claude Code:
 /plugin install fp-skills@fp-skills
 ```
 
-The skills are then available as `/fp-skills:fp-idd`, `/fp-skills:fp-explain-this`
-and `/fp-skills:fp-delegate-vibe`. A new release is published by bumping
-`version` in `.claude-plugin/plugin.json`; to get it, use `/plugin` →
+The skills are then available as `/fp-skills:fp-idd`, `/fp-skills:fp-explain-this`,
+`/fp-skills:fp-delegate-vibe` and `/fp-skills:fp-api-contract`. A new release is
+published by bumping `version` in `.claude-plugin/plugin.json`; to get it, use `/plugin` →
 **Update now**, or `claude plugin update fp-skills@fp-skills`.
 
 ### Manual: symlinks
@@ -130,7 +167,7 @@ you change the skills yourself:
 git clone git@github.com:filippo/fp-skills.git
 cd fp-skills
 
-for s in fp-idd fp-explain-this fp-delegate-vibe; do
+for s in fp-idd fp-explain-this fp-delegate-vibe fp-api-contract; do
   ln -s "$PWD/$s" ~/.agents/skills/$s          # agents that read ~/.agents/skills (e.g. Vibe)
   ln -s "$PWD/$s" ~/.claude/skills/$s          # Claude Code
 done
