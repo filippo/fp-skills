@@ -25,7 +25,8 @@ find. Never proceed on a guess.
 
 1. **Which side.** Server (registers routes) or client (calls an API). Both
    (a backend-for-frontend, a server calling another API): ask which
-   contract is being checked. Client: go to *Client audit*.
+   contract is being checked. Client: do steps 2-4 only, then go to
+   *Client audit*.
 2. **Recorded conventions**: read `docs/fp-api-contract/api-conventions.md`
    if it exists. It names the spec source, versioning, error schema, the
    generate command and the client mapping.
@@ -33,7 +34,8 @@ find. Never proceed on a guess.
    `docs/openapi.*`, `api/*.yaml`, `swagger.*`. Not found: ask for a path or
    a URL. For a URL, ask (or infer from the server code) whether it is a
    static file or a spec the server generates; then see *Server-generated
-   spec*. URL unreachable or behind auth: say so and ask for a path.
+   spec*. URL unreachable or behind auth: say so, ask for a path, and stop:
+   no partial audit without a spec.
 4. **Shared files** reached via `$ref`; resolve them before any check.
 5. **Generate script** (package scripts, Makefile, shell) and its output.
 6. **Routes and DTOs**: how the server registers routes (and router
@@ -43,23 +45,30 @@ find. Never proceed on a guess.
    else look for the generated output in sibling directories. Not found: ask
    and offer to record the answer.
 
-No `api-conventions.md`: before a change, run the conventions step with
-`references/conventions.md` (load it now). In an audit, report "conventions
-not recorded" as a finding and carry on.
+No `api-conventions.md` on a server: before a change, run the conventions
+step with `references/conventions.md` (load it now), then start change mode.
+In a server audit, report "conventions not recorded" as a finding and carry
+on. Client repos have no conventions step (see *Client audit*).
+
+A step with nothing to work on (no generate script, no HTTP tests, no
+clients) is skipped and named as skipped in the hand-off or report.
 
 ## Change mode
 
 Default whenever an endpoint is added or changed on a server.
 
 1. **Spec first.** Edit the spec before server code. If code already
-   changed, write the spec change now, before anything else.
+   changed, write the spec change now, before anything else. If the touched
+   operations already drift (spec and code disagree on what you are about
+   to change), report the drift first and ask which side is the baseline;
+   other drift found on the way is reported in the hand-off, not fixed.
 2. **Classify the change** (see *Compatibility*). Breaking: propose the
    recorded versioning scheme or an additive alternative before editing.
 3. **Check conventions** for the touched parts against
    `api-conventions.md` (details in `references/conventions.md`).
 4. **Regenerate** with the project's script. Never hand-edit generated code.
 5. **Server code.** Generated models: use them. Hand-written DTOs: compare
-   field by field with the spec.
+   field by field with the spec. Run the project's build or type check.
 6. **Cross-read the touched operations** with `references/drift-checklist.md`
    (load it now). Skipped for a server-generated spec; say so.
 7. **HTTP tests.** Load `references/httpyac-assertions.md`. Add or update
@@ -114,16 +123,22 @@ On request, for a whole service that may already have drifted.
 
 ## Client audit
 
-Run in a client repo, with a spec given as path or URL (record it under
-`## Spec source` in the client's `docs/fp-api-contract/api-conventions.md`;
-conventions themselves belong to the server).
+Run in a client repo, with a spec given as path or URL. Once the spec has
+been read, record its source under `## Spec source` in the client's
+`docs/fp-api-contract/api-conventions.md` (create the file with that one
+section if missing). Conventions themselves belong to the server: do not
+load `references/conventions.md` and do not report missing conventions here.
 
-1. **Generated client**: stale-client check only. Compare the spec it was
-   generated from (generator metadata, spec copy, `info.version`) with the
-   current one and list what regeneration would change. Stop.
+1. **Generated or hand-written.** Generated if the code carries generator
+   markers (`.openapi-generator/`, "do not edit" headers, a generator
+   config or script). Generated: stale-client check only. Compare the spec
+   it was generated from (generator metadata, spec copy, `info.version`)
+   with the current one and list what regeneration would change. Stop.
 2. **Hand-written client**: inventory every HTTP call (method, path
    template, params, body) and the request and response types it uses.
-   Calls built dynamically: report "could not resolve", do not guess.
+   Calls built dynamically: resolve them only when the possible values are
+   literals visible in the code (a route table); otherwise report "could
+   not resolve", do not guess.
 3. Match calls to operations; apply the client-side checklist in
    `references/drift-checklist.md`.
 4. Findings, grouped:
