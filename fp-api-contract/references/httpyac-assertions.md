@@ -30,8 +30,8 @@ test itself created.
 - Existing `.http` files: copy their style and folder layout. Two common
   styles: script blocks (`> {% client.test(...); client.assert(...) %}`)
   and httpyac's one-line `?? status == 200` assertions.
-- No tests yet: one file per area, e.g. `tests/<area>/<operation>.http`, and
-  tell the user where it went.
+- No tests yet: propose a location (e.g. `tests/<area>/<operation>.http`)
+  and ask before creating it.
 - Separate requests with `###` plus a one-line description.
 
 ```http
@@ -64,6 +64,8 @@ Authorization: Bearer {{token}}
 
 Use the project's script if it has one (e.g. `npm run test:http`).
 Otherwise: `npx httpyac send <file>.http -e <env> -a` (`-a` runs every
-request in the file). The server must be running with usable data: ask the
-user to start it, do not start it yourself unless asked. Report each
-failing assertion with its operation and the contract rule it checks.
+request in the file). Ask which environment to use; never run against a
+non-local one (shared, staging, production) without explicit confirmation.
+The server must be running with usable data: ask the user to start it, do
+not start it yourself unless asked. Report each failing assertion with its
+operation and the contract rule it checks.

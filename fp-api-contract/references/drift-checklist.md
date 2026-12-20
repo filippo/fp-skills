@@ -51,8 +51,10 @@ Match on full paths. Spec: path of the chosen `servers` URL + operation
 path. Code: every router prefix on the way (`app.use('/api', router)`,
 `router.Group("/v1")`, `@Controller('items')`, a reverse proxy rule if the
 user names one) + route path. Normalise parameter syntax (`:id`, `{id}`,
-`<id>`) before comparing. A mismatch caused only by a prefix found in one
-place is not drift.
+`<id>`) before comparing. After combining, a difference in only a prefix is a
+finding (clients built from the spec get 404), unless the user names a proxy
+that adds or strips it; in doubt, ask. Several `servers` with different base
+paths: ask which one the clients use.
 
 ## Stack hints
 

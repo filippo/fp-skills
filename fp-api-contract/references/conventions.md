@@ -80,6 +80,9 @@ the skill at every run. A client repo fills only `## Spec source`.
 ## Common elements
 <pagination, sorting, filtering, ids, dates, nullable vs optional>.
 
+## Upstream specs
+Only in a repo that is also a client of other APIs: <name> → <path or URL>.
+
 ## Clients
 <generated area or package> → <client repo>: <copy or publish command>.
 Generate command: <command>.

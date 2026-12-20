@@ -73,8 +73,9 @@ Default whenever an endpoint is added or changed on a server.
    (load it now). Skipped for a server-generated spec; say so.
 7. **HTTP tests.** Load `references/httpyac-assertions.md`. Add or update
    one success and at least one error case per touched operation, with
-   assertions derived from the schema. Ask the user to start the server if
-   needed, run, report. No httpyac in the project: offer a first `.http`
+   assertions derived from the schema. Ask which environment to run against
+   and never target a non-local one without explicit confirmation; ask the
+   user to start the server if needed, run, report. No httpyac in the project: offer a first `.http`
    file; if declined, say the check was cross-reading only.
 8. **Hand-off.** List the changed generated folders or packages, the
    clients that use them, and the exact copy or publish commands, dry run
@@ -86,8 +87,9 @@ Default whenever an endpoint is added or changed on a server.
   response field, new documented status that clients may ignore.
 - **Breaking:** removed or renamed path, field or param; type or format
   change; optional→required in a request; required→optional or nullable in
-  a response; new required param; changed or removed status codes; changed
-  error shape; changed auth.
+  a response; new required param; new enum value in a response; tighter
+  request constraint (`maxLength`, `pattern`, enum value removed); changed
+  or removed status codes; changed error shape; changed auth.
 
 Breaking change: use the versioning scheme in `api-conventions.md` (new
 version, old one kept), or find an additive alternative (add the new field,
@@ -99,7 +101,9 @@ scheme recorded: stop**, run the conventions step, then continue.
 
 On request, for a whole service that may already have drifted.
 
-1. Discovery. Load `references/drift-checklist.md`.
+1. Discovery. Load `references/drift-checklist.md`, and
+   `references/conventions.md` for its Audit flags only: do not run the
+   conventions step during an audit.
 2. Two inventories: spec operations (method + full path: `servers` base path
    + path) and server routes as registered (router prefixes + route path).
 3. Match them, then apply the server-side checklist to every matched pair.
@@ -110,8 +114,8 @@ On request, for a whole service that may already have drifted.
    - **Will break later / misleads**: undocumented statuses or routes, fields
      sent but not documented, generated code older than the spec, essential
      fields missing from `required`.
-   - **Convention**: conventions not recorded, no versioning scheme, two
-     success envelopes, missing auth declaration.
+   - **Convention**: conventions not recorded, no versioning scheme, and
+     the Audit flags of `references/conventions.md`.
 5. Each finding: spec `file:line`, code `file:line`, what differs, proposed
    fix side (**spec** or **code**) and why. Default: behaviour that clients
    in production rely on wins, so fix the spec; code contradicting an
@@ -126,8 +130,11 @@ On request, for a whole service that may already have drifted.
 Run in a client repo, with a spec given as path or URL. Once the spec has
 been read, record its source under `## Spec source` in the client's
 `docs/fp-api-contract/api-conventions.md` (create the file with that one
-section if missing). Conventions themselves belong to the server: do not
-load `references/conventions.md` and do not report missing conventions here.
+section if missing). In a repo that is also a server, record upstream specs
+under `## Upstream specs` instead, never over its own `## Spec source`.
+Conventions belong to the server that owns the spec: do not load
+`references/conventions.md` and do not report missing conventions here;
+take versioning and error expectations from the upstream spec itself.
 
 1. **Generated or hand-written.** Generated if the code carries generator
    markers (`.openapi-generator/`, "do not edit" headers, a generator
@@ -159,7 +166,10 @@ load `references/conventions.md` and do not report missing conventions here.
 ## Server-generated spec
 
 The code is the source of truth, so skip spec-vs-server cross-reading in
-every mode and say so. Still do: classify changes by diffing the served spec
+every mode and say so. URL unreachable here means "ask the user to start the
+server", not "ask for a path". In change mode, step 1 becomes: save the
+served spec now (the before snapshot), then edit the code or annotations
+that produce it. Still do: classify changes by diffing the served spec
 before and after, check conventions on the served spec, HTTP tests for
 touched operations, the client hand-off, and stale-client detection.
 
@@ -168,5 +178,6 @@ touched operations, the client hand-off, and stale-client detection.
 - No real credentials in `.http` files: use variables from the env file.
   An example env file uses `"secret"` as the password placeholder.
 - Never stage the real env file; check it is gitignored and warn if not.
+- Record spec URLs without credentials (strip tokens and user:password).
 - Reports and chat cite field names and locations, never response values
   that may hold personal data or secrets.
