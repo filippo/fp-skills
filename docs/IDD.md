@@ -1,6 +1,6 @@
 ---
 date: "2026-12-18"
-updated: "2026-12-18"
+updated: "2026-12-20"
 status: "#active"
 tags:
   - idd
@@ -362,6 +362,65 @@ Supersedes #6 and #8 (2026-12-18). The final name (fp-llm-eval vs fp-llm-trust)
 remains to be decided when writing it. Content details are in #6 and #8.
 If #7 (pipeline-debug) enters, the complement holds for the merged skill too:
 evals say *that* something is broken, debug says *where*.
+
+### 10. [ ] Does fp-security-audit, an in-depth security review with a written report, enter?
+
+**Question**
+Filippo wants a skill for a fairly intensive security review that ends in a
+written report, grounded in OWASP best practices. None of the skills he uses
+does this today: Superpowers' code reviewer has a single "Security concerns?"
+line, Matt Pocock's `code-review` checks only Standards and Spec. But the basic
+need is already covered outside fp-skills: Claude Code's built-in
+`/security-review` reviews the pending changes on a branch, and the official
+`code-modernization` plugin ships a `security-auditor` agent (OWASP Top 10, CWE,
+dependency CVEs, secrets, injection). A skill that only "applies the OWASP Top
+10" would be a near-duplicate — the flaw that sank the generic code review (#1)
+and fp-context-engineering (#5).
+
+What would make it worth writing is what the existing tools don't do: audit the
+whole project instead of a diff, start from a threat model, run deterministic
+scanners and use the LLM to triage their findings, check against OWASP ASVS (a
+verifiable requirements list) rather than the Top 10 alone, cover the OWASP Top
+10 for LLM Applications (text-to-SQL, MCP), and produce a report file.
+
+Three things are still open: (a) when Filippo would actually run it (#3: only
+skills he really uses); (b) the boundary with #4, whose punch-list already has a
+"security/data" category; (c) the boundary with #9, which already covers LLM
+runtime risks (read-only SQL, PII).
+
+**Options**
+- Yes, it enters as a full audit skill (working name fp-security-audit): threat model → deterministic scanners → LLM triage → ASVS and LLM Top 10 checks → report.
+    - Threat model first: assets, attackers, trust boundaries and entry points decide which checks matter, so the report is not 80% irrelevant findings.
+    - Scanners (e.g. `semgrep`, `gosec`, `govulncheck`, `npm audit`, `gitleaks`) find candidates; the LLM verifies each one is actually reachable and exploitable, and discards false positives. What happens when a scanner isn't installed? The report must list it as skipped, never pass silently.
+    - What happens when the scan finds a real secret? The report must redact it (show file, line and type, never the value), or the report becomes the leak.
+    - Which ASVS level: L1 for most projects, L2 for anything handling personal or payment data? Has to be decided per run, from the threat model.
+- No, it doesn't enter: use `/security-review` on the diff and the `security-auditor` agent for a whole-project pass.
+    - Status quo. Zero writing and maintenance, and both tools improve without Filippo doing anything.
+    - What happens before delivering a project to a client? `security-auditor` covers the whole repo, but it is LLM-only (no scanners), has no threat model, and its output is a chat answer, not a report in a stable format.
+    - What happens on a text-to-SQL or MCP feature? Neither tool names the OWASP Top 10 for LLM Applications; prompt injection and excessive agency risk going unchecked.
+- No new skill: spread the content into existing decisions — a security pass inside #4 (code review) and the LLM Top 10 inside #9.
+    - No extra skill to finish, which matters with three already decided and two open (#3: few finished skills beat many sketched ones).
+    - What happens when the question is "is this whole project safe to ship?" Both #4 (one PR) and #9 (one LLM feature) are scoped too narrowly to answer it.
+    - Depends on #4 entering, which is itself still open.
+- Yes, but narrow: only the scanners + LLM triage part (working name fp-security-scan), without threat model or ASVS.
+    - Fast, repeatable, close to a CI step; the triage part is the genuinely useful bit that `/security-review` lacks.
+    - What does it miss? Logic flaws scanners can't see — missing authorization checks, IDOR on client-supplied IDs, business-logic abuse — which are among the most common real vulnerabilities.
+
+**Rationale**
+_To be filled in when the decision is made._
+
+**Notes**
+Proposed by Filippo on 2026-12-20, after the batch above. Stakeholder: Filippo.
+Blocking question (a): when would Filippo run it? Candidate triggers: before a
+release, before delivering a project to a client, after adding a dependency or a
+public endpoint, after an incident (link to fp-incident-triage).
+Suggested evidence before deciding: run `/security-review` (and, if installed,
+the `security-auditor` agent) on a real project and note what is missing. If the
+gap is "only the diff, no threat model, no report", that supports the full
+skill; if the output is good enough, that supports the status quo.
+If it enters, record the boundaries: #4 reviews one PR, this audits the whole
+project at given moments; #9 designs and tests one LLM feature, this checks the
+LLM Top 10 across the project.
 
 ---
 
