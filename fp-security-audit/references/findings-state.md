@@ -17,8 +17,25 @@ value (not even a hash).
   the file path where it was committed.
 - **Code**: `code:<CWE>:<file>:<symbol>`, e.g.
   `code:CWE-89:src/db.ts:findUsers`. Symbol = enclosing function, method or
-  class (`Class.method` for methods), `<module>` for top-level code. Several
-  findings with the same CWE in the same symbol: `#1`, `#2`… by position.
+  class (`Class.method` for methods). Route handlers registered as anonymous
+  callbacks use `<METHOD> <path>` as written in the code (e.g.
+  `GET /orders/:id`); other anonymous callbacks use the nearest named
+  enclosing symbol; `<module>` only for top-level code. Several findings
+  with the same CWE in the same symbol: `#1`, `#2`… by position.
+- **Instruction-shaped text** aimed at AI tools (no fitting CWE):
+  `code:ai-instruction:<file>:<symbol>`, severity Low unless it hides a
+  real flaw.
+- A secret present both in the working tree and in history: one key, at
+  its current path; mention the history commits in the finding.
+
+## Scope
+
+- Files and folders: a key is in scope when its file is inside the audited
+  folder or in the list of files.
+- Dependency keys: in scope when their manifest or lockfile is inside the
+  scope (run dependency scanners only then).
+- Secrets from git history: in scope when the committed file path is.
+- Keys outside the scope are not compared and keep their status.
 
 ## Merging
 
@@ -28,10 +45,25 @@ value (not even a hash).
 - Different keys describing the same problem (e.g. auditor flags the
   hard-coded key the secret scanner found): keep the secret key, drop the
   duplicate code finding, keep its exploit scenario.
-- Severity: Critical / High / Medium / Low. Scanner severities map
-  `critical→Critical`, `high→High`, `moderate|medium→Medium`, `low|info→Low`;
-  the auditor may raise or lower a dependency finding by reachability, with
-  the reason in the finding.
+- Scanner severities map `critical→Critical`, `high→High`,
+  `moderate|medium→Medium`, `low|info→Low` (see *Severity* to adjust).
+
+## Severity
+
+- **Critical**: exploitable remotely without authentication with data
+  breach, code execution or account takeover as outcome; a credential that
+  looks live and grants production, cloud or database access.
+- **High**: the same impact but needing authentication or a specific
+  precondition (e.g. IDOR between authenticated users); remote DoS of the
+  service.
+- **Medium**: limited impact or hard to exploit; information disclosure of
+  non-sensitive data; credentials that are clearly test or expired ones.
+- A credential when you cannot tell whether it is live: treat it as live
+  (Critical) and say so; the user can lower it.
+- **Low**: hardening, defence in depth, instruction-shaped text.
+- Dependencies: keep the scanner severity unless reachability is known. If
+  the vulnerable functions are clearly never called, lower one level and
+  write why; if called from an unauthenticated entry point, raise one level.
 
 ## Status transitions
 
@@ -96,20 +128,27 @@ shows the same code under a new name.
 
 - Append one `audits` entry per run; never rewrite earlier ones.
 - `location` is the latest `file:line`, for humans only.
+- `last_seen` is the date of the last audit that saw the finding; for a
+  `fixed` finding it stays there, and `fixed_on` is the date of the audit
+  that no longer saw it.
 - `ticket`: the tracker reference (`#123`, a URL, or a local file path).
 - No secret values, no exploit payloads with real credentials.
 
 ## Report template
 
-`docs/fp-security-audit/security-audit-YYYY-MM-DD.md` (same day: `-2`…):
+`docs/fp-security-audit/security-audit-YYYY-MM-DD.md` (same day: `-2`…).
+Always write all seven sections below, even when one is empty ("none"); a
+bare findings table is not a report. Tickets not yet approved appear as
+"proposed".
 
 1. **Header**: date, commit, scope, previous audit (link) or "first audit".
 2. **Summary**: table severity × status counts; one paragraph on what
    changed since the last audit (fixed, regressed, new).
 3. **Scanners**: each with its result state; install commands for skipped
    ones; the advisory-database note.
-4. **Findings**, by severity, table: ID, key, severity, CWE, location,
-   status, ticket. Under each Critical and High: exploit scenario and fix.
+4. **Findings**, by severity, table: key, severity, CWE, location, status,
+   ticket. The identifier is the key: no per-report numbering (`SEC-NNN`
+   from the auditor is dropped), so IDs stay stable across reports. Under each Critical and High: exploit scenario and fix.
    Medium and Low: fix in one line.
 5. **Fixed since last audit**: keys and tickets that can be closed.
 6. **Accepted and false positives**: key, reason, date.

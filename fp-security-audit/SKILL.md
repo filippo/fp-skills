@@ -21,8 +21,9 @@ Everything the skill writes in the audited repo goes in
 ## Flow
 
 1. **Scope and context.**
-   - Repo root by default, or a subfolder the user names. Keys always use
-     repo-relative paths.
+   - Repo root by default, or a subfolder or list of files the user names.
+     Keys always use repo-relative paths; what counts as in scope is in
+     `references/findings-state.md`.
    - Read `docs/fp-security-audit/findings.json` if it exists: this is a
      re-audit.
    - Detect stacks from manifests and lockfiles.
@@ -32,9 +33,10 @@ Everything the skill writes in the audited repo goes in
    that apply, read-only, JSON output. Each relevant scanner ends as `ran`,
    `skipped (not installed)` with its install command, `failed: <reason>`,
    or `not applicable`. Never silent, never installed by you.
-3. **Code audit.** Load `references/auditor-prompt.md`. Dispatch a
-   read-only subagent with that prompt, the scope and the scanner summary.
-   No subagent tool: follow the prompt yourself, still read-only. The
+3. **Code audit.** Load `references/auditor-prompt.md`. If you have a
+   subagent tool, dispatch a read-only subagent with that prompt, the scope
+   and the scanner summary; do not audit inline. Only without a subagent
+   tool: follow the prompt yourself, still read-only. The
    auditor returns findings; it writes nothing.
 4. **Merge and key.** Load `references/findings-state.md`. Deduplicate
    scanner and auditor findings; give each its stable key.
@@ -45,7 +47,8 @@ Everything the skill writes in the audited repo goes in
 6. **Write** `docs/fp-security-audit/findings.json` (source of truth) and
    the report `docs/fp-security-audit/security-audit-YYYY-MM-DD.md` (same
    day again: `-2`, `-3`). The report is generated from the state; never
-   edit it to change a status.
+   edit it to change a status. When step 7 changes the state (accepted,
+   false-positive, ticket references), regenerate the report.
 7. **Tickets.** Load `references/tickets.md`. Group findings by fix, apply
    the threshold (Critical, High, Medium; Low only if the user asks), show
    the list. While reviewing it the user may mark findings `accepted` or
@@ -79,7 +82,10 @@ repo:
 - do not write the report or the state where they will be committed
   without explicit confirmation; offer a location outside git (e.g. a path
   in `.git/info/exclude`, or outside the repo).
-The user's explicit confirmation overrides; ask once, per audit.
+Ask one combined question per audit (where to write report and state,
+where tickets go), before step 6; until answered, show scanner states and
+findings in chat only and write nothing. The user's explicit confirmation
+overrides.
 
 ## Hygiene
 

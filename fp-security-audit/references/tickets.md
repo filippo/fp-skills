@@ -8,7 +8,9 @@ approves the list, in the tracker the project already uses.
 - Read `docs/agents/issue-tracker.md` in the audited repo (written by Matt
   Pocock's `setup-matt-pocock-skills`, also used by `to-tickets`). Follow it:
   GitHub → `gh issue create`, GitLab → `glab issue create`, local Markdown →
-  one file per ticket in the folder it names, in the format it describes.
+  one file per ticket in the folder it names, in the format it describes. If
+  that folder needs a feature or topic name, use `security-audit` as the
+  name and say so in the list.
 - Labels: if `docs/agents/triage-labels.md` exists, apply its triage label
   (e.g. `needs-triage`) plus a `security` label if the tracker has one; do
   not create labels without asking.

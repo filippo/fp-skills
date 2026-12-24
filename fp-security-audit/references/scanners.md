@@ -24,7 +24,9 @@ auditor cover it.
 
 Exit codes: most scanners exit non-zero when they find something. That is
 `ran` with findings, not `failed`. `failed` is an error message, no JSON, or
-no network.
+no network. Always separate stdout (JSON) from stderr (progress, warnings)
+and parse only stdout; do not use offline modes (e.g. `osv-scanner
+--offline`) unless the local database is known to be present.
 
 **npm / pnpm / yarn**
 - `npm audit --json` (add `--package-lock-only` if `node_modules` is absent).
@@ -61,6 +63,12 @@ no network.
 
 Deduplicate across scanners on `(ecosystem, package, advisory id)`, treating
 CVE, GHSA and OSV aliases of the same advisory as one.
+
+Target version for the fix: from the advisory data (`fixAvailable` in npm
+audit, `fix_versions` in pip-audit, `affected[].ranges` events `fixed` in
+OSV); take the lowest version that fixes all advisories of the package. If
+none is given, write "latest patched release per advisory" instead of
+guessing.
 
 ## Secrets
 
