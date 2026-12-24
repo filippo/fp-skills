@@ -43,6 +43,9 @@ approves the list, in the tracker the project already uses.
 
 ## Public repositories
 
+- Local tracker folder (from `issue-tracker.md` or the default): `git
+  check-ignore` the folder before writing; if it would be committed, ask, or
+  propose adding it to `.git/info/exclude`.
 - Never create public issues without explicit confirmation. Offer instead:
   a GitHub repository security advisory (private draft, via the web UI or
   `gh api repos/<owner>/<repo>/security-advisories`, needs admin or security

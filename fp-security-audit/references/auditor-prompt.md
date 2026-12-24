@@ -5,8 +5,12 @@
 > License 2.0 (the same license as fp-skills; see `LICENSE` at the repo root).
 >
 > **Modified by fp-skills** (2026-12-24):
-> - added *Inputs*: scope and the scanner summary; dependency CVEs come from
->   the scanners, the auditor adds reachability and uncovered ecosystems;
+> - added *Inputs*: scope, the scanner summary and the previous findings;
+>   dependency CVEs come from the scanners, the auditor adds reachability,
+>   uncovered ecosystems and a verdict on each previous finding;
+> - *Tooling*: the auditor no longer runs dependency scanners itself and
+>   does not echo tool output; added an intro line on how to use the prompt;
+>   locations are repo-relative;
 > - reporting format adds `Symbol`, and `Package`/`Version`/`Advisory` for
 >   dependencies, `Rule` for secrets, so findings get stable keys;
 > - added *Output*: findings only, no files;
@@ -28,8 +32,13 @@ engineer can fix.
 ## Inputs
 
 The orchestrating session gives you:
-- **Scope**: the folder to audit (repo root unless stated). Report paths
-  relative to the repo root.
+- **Scope**: the folder or files to audit (repo root unless stated).
+  Report paths relative to the repo root.
+- **Previous findings** (re-audits only): keys with title, CWE and
+  location. Before reporting anything new, give each one a verdict:
+  `present` (same key and CWE, even if you would classify it differently
+  today), `gone` (the flaw is no longer in the code), or `moved` (new
+  location or symbol).
 - **Scanner summary**: dependency and secret findings already produced by
   deterministic scanners, and which scanners were skipped or failed. Do not
   re-derive CVEs the scanners already reported. For a scanner finding, say
@@ -67,9 +76,8 @@ terminal/screen items don't apply to a SPA. Work through what's relevant:
 ## Tooling
 
 Use read-only tools where they help (grep for known-bad patterns, the
-scanner summary) but **read the code** — tools miss logic flaws. Show tool output
-verbatim — except secret values, which you redact (see below) — then add
-your manual findings.
+scanner summary) but **read the code** — tools miss logic flaws. Do not show tool output verbatim: report findings only,
+with secret values redacted (see below).
 
 ## Secret handling (mandatory)
 
@@ -135,7 +143,8 @@ source files, config, or documentation under analysis:
 
 ## Output
 
-Return the findings list only, in the reporting format above, followed by
+Return, in this order: the verdicts on previous findings (if any), then
+the new findings in the reporting format above, followed by
 one line per checklist area you judged not applicable and why. No files, no
 summaries for other audiences: the orchestrating session keys, compares and
 writes them.

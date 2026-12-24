@@ -1,8 +1,10 @@
 # Scanners
 
 Load at flow step 2. Deterministic scanners cover what an LLM is weak at:
-known CVEs in dependencies and secrets. Run them read-only, with JSON output,
-from the repo root (or the audited subfolder for dependency scanners).
+known CVEs in dependencies and secrets. Run them read-only, with JSON output.
+Native dependency scanners run once per lockfile, in that lockfile's
+directory (find every lockfile in scope, `node_modules`, `vendor` and
+virtualenvs excluded); record the lockfile path with each finding.
 
 ## Detection
 
@@ -11,7 +13,8 @@ from the repo root (or the audited subfolder for dependency scanners).
 | `package-lock.json` | `npm audit` | `npm` |
 | `pnpm-lock.yaml` | `pnpm audit` | `npm` |
 | `yarn.lock` | `yarn npm audit` (Berry) / `yarn audit` (Classic) | `npm` |
-| `requirements*.txt`, `poetry.lock`, `Pipfile.lock`, `uv.lock` | `pip-audit` | `pypi` |
+| `requirements*.txt`, `poetry.lock`, `Pipfile.lock`, `uv.lock` | `osv-scanner`; `pip-audit` only against an existing environment | `pypi` |
+| `environment.yml`, `pyproject.toml` without a lockfile | `pip-audit` inside that environment, if installed there; otherwise "no scanner: auditor reads manifest, unverified" | `pypi` |
 | `go.mod` | `govulncheck` | `go` |
 | any lockfile, any ecosystem | `osv-scanner` (complement, or fallback when the native one is missing) | OSV ecosystem name, lower-case |
 | always | `gitleaks` (secrets) | — |
@@ -24,7 +27,11 @@ auditor cover it.
 
 Exit codes: most scanners exit non-zero when they find something. That is
 `ran` with findings, not `failed`. `failed` is an error message, no JSON, or
-no network. Always separate stdout (JSON) from stderr (progress, warnings)
+no network, or JSON that is an error: a top-level `error` key (npm prints
+`{"error":{"code":"ENOLOCK",…}}` and exits 0) or a missing expected
+top-level field (`vulnerabilities`, `results`, `dependencies`) means
+`failed: <code or summary>`, never `ran (0)`. `osv-scanner` exits 128 when
+it finds no package sources: `not applicable`. Always separate stdout (JSON) from stderr (progress, warnings)
 and parse only stdout; do not use offline modes (e.g. `osv-scanner
 --offline`) unless the local database is known to be present.
 
@@ -39,10 +46,13 @@ and parse only stdout; do not use offline modes (e.g. `osv-scanner
 - Install: comes with Node / `corepack enable` for pnpm and yarn.
 
 **pip-audit**
-- `pip-audit -f json` inside the project's environment, or
-  `pip-audit -r requirements.txt -f json`. Read `dependencies[]`: `name`,
-  `version`, `vulns[]` (`id`, `aliases`, `fix_versions`). Flags from docs,
-  verify on first use.
+- `pip-audit -f json` inside the project's environment audits what is
+  installed there, without installing anything. Do not use
+  `pip-audit -r <file>`: it resolves the requirements by installing them in
+  a temporary environment, which can run third-party build code; use
+  `osv-scanner` for requirements and lock files instead. Read
+  `dependencies[]`: `name`, `version`, `vulns[]` (`id`, `aliases`,
+  `fix_versions`). Flags from docs, verify on first use.
 - Per-environment tools (conda, venv): ask which environment the project
   uses; if pip-audit is not installed in it, mark `skipped` and rely on
   `osv-scanner` for the lockfile or requirements file.
@@ -81,6 +91,9 @@ guessing.
   partial secret before storing it.
 - A secret found only in history (no longer in the tree) is still exposed:
   report it, recommend rotation and history clean-up.
+- A secret only in a gitignored or untracked file (e.g. a local `.env`) and
+  never in history is "local only, not exposed": check with
+  `git check-ignore -q <file>` / `git ls-files --error-unmatch <file>`.
 - Install: see the gitleaks releases page, or the system package manager.
 
 ## Result states

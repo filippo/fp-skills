@@ -25,7 +25,8 @@ Everything the skill writes in the audited repo goes in
      Keys always use repo-relative paths; what counts as in scope is in
      `references/findings-state.md`.
    - Read `docs/fp-security-audit/findings.json` if it exists: this is a
-     re-audit.
+     re-audit. Not there on a public repo: ask where the earlier state is
+     before treating the run as a first audit.
    - Detect stacks from manifests and lockfiles.
    - Check visibility: `gh repo view --json visibility`; no GitHub remote or
      no `gh`: ask. Public: see *Public repositories* before writing anything.
@@ -34,15 +35,17 @@ Everything the skill writes in the audited repo goes in
    `skipped (not installed)` with its install command, `failed: <reason>`,
    or `not applicable`. Never silent, never installed by you.
 3. **Code audit.** Load `references/auditor-prompt.md`. If you have a
-   subagent tool, dispatch a read-only subagent with that prompt, the scope
-   and the scanner summary; do not audit inline. Only without a subagent
+   subagent tool, dispatch a read-only subagent with that prompt, the scope,
+   the scanner summary and, on a re-audit, the previous findings (see
+   `references/findings-state.md`); do not audit inline. Only without a subagent
    tool: follow the prompt yourself, still read-only. The
    auditor returns findings; it writes nothing.
 4. **Merge and key.** Load `references/findings-state.md`. Deduplicate
    scanner and auditor findings; give each its stable key.
 5. **Compare** with the previous state: `new`, `open`, `fixed`, `regressed`.
    `accepted` and `false-positive` stay so unless their code changed. Only
-   keys inside the audited scope can become `fixed`. Check renames before
+   keys inside the audited scope, and re-checked by their source this time,
+   can become `fixed`; the others are "not re-checked". Check renames before
    marking anything fixed.
 6. **Write** `docs/fp-security-audit/findings.json` (source of truth) and
    the report `docs/fp-security-audit/security-audit-YYYY-MM-DD.md` (same
@@ -63,7 +66,7 @@ Everything the skill writes in the audited repo goes in
 ## Keys and statuses
 
 Keys never contain line numbers and never derive from a secret value:
-- dependency: `dep:<ecosystem>:<package>:<advisory-id>`
+- dependency: `dep:<ecosystem>:<lockfile>:<package>:<advisory-id>`
 - secret: `secret:<rule>:<file>:<symbol or variable name>`
 - code: `code:<CWE>:<file>:<enclosing function or symbol>`, plus `#<n>`
   when the same CWE appears more than once in the same symbol.
@@ -80,8 +83,9 @@ repo:
 - do not create public issues; offer a GitHub private security advisory or
   local ticket files kept out of git;
 - do not write the report or the state where they will be committed
-  without explicit confirmation; offer a location outside git (e.g. a path
-  in `.git/info/exclude`, or outside the repo).
+  without explicit confirmation; offer first `docs/fp-security-audit/`
+  added to `.git/info/exclude` (same path, so the next audit finds the
+  state), or a location outside the repo (then ask for it at every audit).
 Ask one combined question per audit (where to write report and state,
 where tickets go), before step 6; until answered, show scanner states and
 findings in chat only and write nothing. The user's explicit confirmation
