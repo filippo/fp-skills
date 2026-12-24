@@ -1,6 +1,6 @@
 ---
 date: "2026-12-18"
-updated: "2026-12-20"
+updated: "2026-12-24"
 status: "#active"
 tags:
   - idd
@@ -363,7 +363,7 @@ remains to be decided when writing it. Content details are in #6 and #8.
 If #7 (pipeline-debug) enters, the complement holds for the merged skill too:
 evals say *that* something is broken, debug says *where*.
 
-### 10. [ ] Does fp-security-audit, an in-depth security review with a written report, enter?
+### 10. [X] fp-security-audit enters as an orchestrator around an adapted security-auditor, with dependency and secret scanners
 
 **Question**
 Filippo wants a skill for a fairly intensive security review that ends in a
@@ -389,23 +389,27 @@ skills he really uses); (b) the boundary with #4, whose punch-list already has a
 runtime risks (read-only SQL, PII).
 
 **Options**
-- Yes, it enters as a full audit skill (working name fp-security-audit): threat model → deterministic scanners → LLM triage → ASVS and LLM Top 10 checks → report.
+- **Yes, as an orchestrator around an adapted copy of `security-auditor`, plus deterministic dependency and secret scanners (fp-security-audit).** The skill runs the auditor read-only, adds scanner results (`npm audit`, `govulncheck`, `pip-audit`, `osv-scanner` for dependencies; `gitleaks` for secrets) when installed, writes the report, compares it with earlier audits through a stable finding key, and proposes tickets. No threat model, no ASVS, no LLM Top 10.
+    - Scanners not installed: listed in the report as skipped, never passed over silently.
+    - The auditor is an adapted copy in `references/` (from `code-modernization` 1.2.0, Apache-2.0, with attribution and a "modified" notice), not a dispatch of the plugin's agent: the skill owns the finding format the comparison depends on, and it works on any agent.
+    - Threat model and ASVS can be added later on top, without changing report, comparison and tickets.
+- ~~Yes, it enters as a full audit skill (working name fp-security-audit): threat model → deterministic scanners → LLM triage → ASVS and LLM Top 10 checks → report.~~
     - Threat model first: assets, attackers, trust boundaries and entry points decide which checks matter, so the report is not 80% irrelevant findings.
     - Scanners (e.g. `semgrep`, `gosec`, `govulncheck`, `npm audit`, `gitleaks`) find candidates; the LLM verifies each one is actually reachable and exploitable, and discards false positives. What happens when a scanner isn't installed? The report must list it as skipped, never pass silently.
     - What happens when the scan finds a real secret? The report must redact it (show file, line and type, never the value), or the report becomes the leak.
     - Which ASVS level: L1 for most projects, L2 for anything handling personal or payment data? Has to be decided per run, from the threat model.
-- No, it doesn't enter: use `/security-review` on the diff and the `security-auditor` agent for a whole-project pass.
+- ~~No, it doesn't enter: use `/security-review` on the diff and the `security-auditor` agent for a whole-project pass.~~
     - Status quo. Zero writing and maintenance, and both tools improve without Filippo doing anything.
     - What happens before delivering a project to a client? `security-auditor` covers the whole repo, but it is LLM-only (no scanners), has no threat model, and its output is a chat answer, not a report in a stable format.
     - What happens on a text-to-SQL or MCP feature? Neither tool names the OWASP Top 10 for LLM Applications; prompt injection and excessive agency risk going unchecked.
-- No new skill: spread the content into existing decisions — a security pass inside #4 (code review) and the LLM Top 10 inside #9.
+- ~~No new skill: spread the content into existing decisions — a security pass inside #4 (code review) and the LLM Top 10 inside #9.~~
     - No extra skill to finish, which matters with three already decided and two open (#3: few finished skills beat many sketched ones).
     - What happens when the question is "is this whole project safe to ship?" Both #4 (one PR) and #9 (one LLM feature) are scoped too narrowly to answer it.
     - Depends on #4 entering, which is itself still open.
-- Yes, but narrow: only the scanners + LLM triage part (working name fp-security-scan), without threat model or ASVS.
+- ~~Yes, but narrow: only the scanners + LLM triage part (working name fp-security-scan), without threat model or ASVS.~~
     - Fast, repeatable, close to a CI step; the triage part is the genuinely useful bit that `/security-review` lacks.
     - What does it miss? Logic flaws scanners can't see — missing authorization checks, IDOR on client-supplied IDs, business-logic abuse — which are among the most common real vulnerabilities.
-- Yes, but as a thin orchestrator around `security-auditor` (working name fp-security-audit): the skill does not audit by itself; it runs the auditor, then writes the report to `docs/security-audit/`, compares it with earlier scans and proposes tickets.
+- ~~Yes, but as a thin orchestrator around `security-auditor` (working name fp-security-audit): the skill does not audit by itself; it runs the auditor, then writes the report to `docs/security-audit/`, compares it with earlier scans and proposes tickets.~~
     - Reuses an auditor that already works on real code (see Notes) instead of rewriting one; the skill owns only what is missing: persistence, scan-to-scan comparison, tickets.
     - How is a finding recognised across scans when lines move? It needs a stable key (e.g. CWE + file + enclosing function or normalised snippet), so each finding can be marked new, still open, fixed or regressed. If the key is badly chosen, every scan looks like all-new findings and the comparison is noise.
     - Where does the auditor come from? Either the skill dispatches `code-modernization:security-auditor` when that plugin is installed (nothing redistributed, but Claude Code only), or it carries an adapted copy of the prompt in `references/` (allowed by Apache-2.0 with an attribution and "modified" notice; works on any agent: run as a read-only subagent where possible, inline otherwise). The copy no longer improves when Anthropic updates the plugin.
@@ -413,7 +417,29 @@ runtime risks (read-only SQL, PII).
     - Inherits the auditor's limits: LLM-only, no threat model, no ASVS, no LLM Top 10. Could be added later on top of this one without changing the persistence and comparison parts.
 
 **Rationale**
-_To be filled in when the decision is made._
+Filippo's use is whole-project audits, legacy code included, whose findings
+become tickets and are checked again at the next audit. The `security-auditor`
+agent already audits well on real code (evidence below); what was missing was
+everything around it: a report on disk, ticket proposals, and scan-to-scan
+comparison. On legacy code outdated dependencies are a main risk, and an LLM
+alone does not reliably know recent CVEs, so deterministic dependency and
+secret scanners are added to the orchestrator.
+
+Rejected options:
+- *Full audit (threat model, scanners, triage, ASVS, LLM Top 10)*: the most
+  complete, but the most to write and maintain, and threat model and ASVS are
+  not what Filippo's use needs first. They stay possible later on top of the
+  chosen design.
+- *Status quo (`/security-review` + `security-auditor`)*: `/security-review`
+  covers only pending changes, useless on legacy code; `security-auditor` alone
+  leaves report, tickets and comparison to be done by hand every time.
+- *Spread into #4 and #9*: both are scoped to one PR or one LLM feature and
+  cannot answer "what is wrong in this whole project"; #4 is still open.
+- *Scanners + triage only (fp-security-scan)*: misses the logic flaws
+  scanners cannot see (missing authorization, IDOR, business-logic abuse),
+  which the auditor's code reading finds.
+- *Orchestrator without scanners*: leaves dependency CVEs to the LLM, the
+  weakest point exactly on legacy code.
 
 **Notes**
 Proposed by Filippo on 2026-12-20, after the batch above. Stakeholder: Filippo.
@@ -440,6 +466,21 @@ scans. This supports a skill, and added the orchestrator option above. Still
 open: (a) when Filippo would run it, (b) and (c) the boundaries with #4 and #9,
 and, if the orchestrator wins, whether to dispatch the plugin's agent or carry an
 adapted copy.
+
+Decided on 2026-12-24, confirmed by Filippo:
+- (a) When: whole-project audits, legacy code included, to find security
+  problems and schedule the fixes as tickets; later audits show what is
+  fixed, still open or regressed.
+- Auditor source: adapted copy in `references/`, not a dispatch of
+  `code-modernization:security-auditor`.
+- (b) Boundary with #4: #4 reviews one PR; if it enters, its "security/data"
+  item stays a quick check on the diff and points to fp-security-audit for
+  the whole project. The two skills do not call each other.
+- (c) Boundary with #9: the OWASP Top 10 for LLM Applications is out of
+  fp-security-audit; LLM-specific risks (prompt injection, excessive agency,
+  model-generated SQL, PII in answers) stay in #9. fp-security-audit still
+  reports classic flaws in LLM-related code (injection, secrets) without
+  judging them by LLM criteria.
 
 ---
 

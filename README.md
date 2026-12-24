@@ -14,6 +14,7 @@ agents that read it.
 | [`fp-explain-this`](fp-explain-this/) | Explains a topic, text or URL with one of 7 structured learning methods |
 | [`fp-delegate-vibe`](fp-delegate-vibe/) | Hands well-specified coding tasks to Mistral Vibe, then reviews the result in Claude Code |
 | [`fp-api-contract`](fp-api-contract/) | Keeps an OpenAPI spec, the server and its clients from drifting apart |
+| [`fp-security-audit`](fp-security-audit/) | Audits a whole codebase for security problems and turns the fixes into tickets |
 
 ### fp-idd — Important Decisions Document
 
@@ -123,6 +124,39 @@ Files:
 - `references/drift-checklist.md`: what to compare on the server and client side, with stack hints
 - `references/httpyac-assertions.md`: turning response schemas into httpyac assertions
 
+### fp-security-audit — security audit with tickets
+
+For auditing a whole project, legacy code included, and scheduling the fixes.
+Each finding gets a stable key, so later audits show what is fixed, still
+open or regressed instead of a fresh list every time.
+
+Flow:
+
+- Dependency and secret scanners when installed (`npm audit`, `pip-audit`,
+  `govulncheck`, `osv-scanner`, `gitleaks`); missing ones are reported as
+  skipped with the install command, never silently.
+- A read-only code audit (OWASP Top 10, CWE, injection, access control,
+  secrets, misconfiguration) by an adapted copy of the `security-auditor`
+  agent.
+- Findings merged and compared with the previous audit.
+- A dated report and a `findings.json` state in `docs/fp-security-audit/`.
+- Tickets, one per fix, for Critical, High and Medium findings, created after
+  you approve the list, in the tracker configured for Matt Pocock's
+  `to-tickets` (`docs/agents/issue-tracker.md`), or GitHub issues / local
+  `.md` files if none is configured.
+
+Secret values are never written anywhere. On a public repository it does not
+create public issues or commit the report without your confirmation. It never
+changes code or dependencies. Not for a single diff (use `/security-review`).
+
+Files:
+
+- `SKILL.md`: the flow, keys and statuses, public-repo and hygiene rules
+- `references/auditor-prompt.md`: the adapted `security-auditor` prompt
+- `references/scanners.md`: which scanner for which ecosystem, commands, result states
+- `references/findings-state.md`: keys, status transitions, `findings.json` schema, report template
+- `references/tickets.md`: tracker, grouping, ticket body, approval and closing
+
 ## Installation
 
 Pick **one** of the methods below. If the same skill is installed twice (for
@@ -153,8 +187,9 @@ This repo is also a Claude Code plugin marketplace. Inside Claude Code:
 ```
 
 The skills are then available as `/fp-skills:fp-idd`, `/fp-skills:fp-explain-this`,
-`/fp-skills:fp-delegate-vibe` and `/fp-skills:fp-api-contract`. A new release is
-published by bumping `version` in `.claude-plugin/plugin.json`; to get it, use `/plugin` →
+`/fp-skills:fp-delegate-vibe`, `/fp-skills:fp-api-contract` and
+`/fp-skills:fp-security-audit`. A new release is published by bumping `version`
+in `.claude-plugin/plugin.json`; to get it, use `/plugin` →
 **Update now**, or `claude plugin update fp-skills@fp-skills`.
 
 ### Manual: symlinks
@@ -167,7 +202,7 @@ you change the skills yourself:
 git clone git@github.com:filippo/fp-skills.git
 cd fp-skills
 
-for s in fp-idd fp-explain-this fp-delegate-vibe fp-api-contract; do
+for s in fp-idd fp-explain-this fp-delegate-vibe fp-api-contract fp-security-audit; do
   ln -s "$PWD/$s" ~/.agents/skills/$s          # agents that read ~/.agents/skills (e.g. Vibe)
   ln -s "$PWD/$s" ~/.claude/skills/$s          # Claude Code
 done
@@ -187,6 +222,10 @@ attribution.
 `fp-delegate-vibe` builds on, and is meant to be used alongside,
 [Superpowers](https://github.com/obra/superpowers) and
 [Matt Pocock's skills](https://github.com/mattpocock/skills).
+
+`fp-security-audit/references/auditor-prompt.md` is adapted from the
+`security-auditor` agent of Anthropic's `code-modernization` Claude Code plugin
+(version 1.2.0, Apache-2.0); the changes are listed at the top of the file.
 
 ## License
 

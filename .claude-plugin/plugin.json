@@ -2,13 +2,13 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "fp-skills",
   "displayName": "fp-skills",
-  "version": "0.1.0",
-  "description": "Personal AI skills: decision records (fp-idd), structured explanations (fp-explain-this), delegation to Mistral Vibe (fp-delegate-vibe) and API contract checks against OpenAPI (fp-api-contract).",
+  "version": "0.2.0",
+  "description": "Personal AI skills: decision records (fp-idd), structured explanations (fp-explain-this), delegation to Mistral Vibe (fp-delegate-vibe), API contract checks against OpenAPI (fp-api-contract) and security audits with tickets (fp-security-audit).",
   "author": { "name": "Filippo Pacini", "email": "fp@fpacini.me", "url": "https://github.com/filippo" },
   "homepage": "https://github.com/filippo/fp-skills",
   "repository": "https://github.com/filippo/fp-skills",
   "license": "Apache-2.0",
   "icon": "./.claude-plugin/icon.png",
-  "keywords": ["skills", "decisions", "learning", "mistral-vibe", "openapi", "api-contract"],
+  "keywords": ["skills", "decisions", "learning", "mistral-vibe", "openapi", "api-contract", "security", "owasp"],
   "skills": "."
 }
