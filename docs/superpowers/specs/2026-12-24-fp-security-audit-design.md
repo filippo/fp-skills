@@ -1,6 +1,6 @@
 # fp-security-audit — design
 
-Date: 2026-12-24. Status: draft, awaiting Filippo's approval.
+Date: 2026-12-24. Status: approved by Filippo on 2026-12-24.
 Decided to enter in `docs/IDD.md` #10 (orchestrator around an adapted
 `security-auditor`, plus dependency and secret scanners); written for daily
 use (#3). The repo is open source: no private project names, no fixed
